@@ -12,7 +12,7 @@ if (!process.env.BASE_URL) { console.error('Manjka BASE_URL'); process.exit(1); 
 
 const app = express();
 app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, '..', 'views'));
+app.set('views', __dirname);
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(helmet({ contentSecurityPolicy: { useDefaults: true, directives: {
@@ -57,7 +57,8 @@ app.post('/webhook/flik', express.raw({ type: '*/*' }), wrap(async (req, res) =>
 }));
 
 app.get('/healthz', (req, res) => res.send('ok'));
-app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '1h' }));
+app.get('/style.css', (req, res) => res.sendFile(path.join(__dirname, 'style.css')));
+app.get('/app.js', (req, res) => res.sendFile(path.join(__dirname, 'app.js')));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(session({
   store: new PgStore({ pool: db.pool, createTableIfMissing: true }),
@@ -269,20 +270,20 @@ app.post('/racun/povratna', requireLogin, wrap(async (req, res) => {
 const admin = express.Router(); admin.use(requireAdmin);
 admin.get('/', wrap(async (req, res) => {
   const c = async t => (await db.q(`SELECT count(*)::int n FROM ${t}`)).rows[0].n;
-  res.render('admin/index', { title: 'Administracija', n: { users: await c(`users WHERE role='customer' AND NOT deleted`), orders: await c('orders'), paid: await c(`orders WHERE status='paid'`), fb: await c('feedback'), msgs: await c('contact_messages') } });
+  res.render('admin_index', { title: 'Administracija', n: { users: await c(`users WHERE role='customer' AND NOT deleted`), orders: await c('orders'), paid: await c(`orders WHERE status='paid'`), fb: await c('feedback'), msgs: await c('contact_messages') } });
 }));
-admin.get('/uporabniki', wrap(async (req, res) => res.render('admin/users', { title: 'Stranke', rows: (await db.q(`SELECT id,name,email,created_at FROM users WHERE role='customer' AND NOT deleted ORDER BY id DESC`)).rows })));
+admin.get('/uporabniki', wrap(async (req, res) => res.render('admin_users', { title: 'Stranke', rows: (await db.q(`SELECT id,name,email,created_at FROM users WHERE role='customer' AND NOT deleted ORDER BY id DESC`)).rows })));
 admin.get('/uporabnik/:id', wrap(async (req, res) => {
   const id = +req.params.id || 0, u = (await db.q('SELECT id,name,email,created_at FROM users WHERE id=$1', [id])).rows[0];
   if (!u) return res.redirect('/admin/uporabniki');
   const g = t => db.q(t, [id]);
-  res.render('admin/user', { title: u.name, u, questions,
+  res.render('admin_user', { title: u.name, u, questions,
     q: (await g('SELECT data FROM questionnaires WHERE user_id=$1')).rows[0],
     orders: (await g('SELECT * FROM orders WHERE user_id=$1 ORDER BY id DESC')).rows,
     plans: (await g('SELECT id,title,type,approved FROM plans WHERE user_id=$1 ORDER BY id DESC')).rows,
     fb: (await g('SELECT * FROM feedback WHERE user_id=$1 ORDER BY id DESC')).rows });
 }));
-admin.get('/narocila', wrap(async (req, res) => res.render('admin/orders', { title: 'Naročila', rows: (await db.q('SELECT o.*,u.email FROM orders o JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 300')).rows })));
+admin.get('/narocila', wrap(async (req, res) => res.render('admin_orders', { title: 'Naročila', rows: (await db.q('SELECT o.*,u.email FROM orders o JOIN users u ON u.id=o.user_id ORDER BY o.id DESC LIMIT 300')).rows })));
 admin.post('/narocila/:id/status', wrap(async (req, res) => {
   if (['novo', 'v pripravi', 'dostavljeno'].includes(req.body.fulfillment)) await db.q('UPDATE orders SET fulfillment=$1 WHERE id=$2', [req.body.fulfillment, +req.params.id || 0]);
   res.redirect('/admin/narocila');
@@ -293,7 +294,7 @@ admin.post('/narocila/:id/vracilo', wrap(async (req, res) => {
   else { try { await pay.stripe.refunds.create({ payment_intent: o.provider_payment_id }); await db.q(`UPDATE orders SET status='refunded' WHERE id=$1`, [o.id]); flash(req, 'ok', 'Vračilo izvedeno.'); } catch (e) { console.error(e); flash(req, 'err', 'Vračilo ni uspelo: ' + e.message); } }
   res.redirect('/admin/narocila');
 }));
-admin.get('/paketi', wrap(async (req, res) => res.render('admin/products', { title: 'Paketi in cene', rows: (await db.q('SELECT * FROM products ORDER BY sort')).rows })));
+admin.get('/paketi', wrap(async (req, res) => res.render('admin_products', { title: 'Paketi in cene', rows: (await db.q('SELECT * FROM products ORDER BY sort')).rows })));
 admin.post('/paketi/:id', wrap(async (req, res) => {
   const price = Math.round(parseFloat(String(req.body.price).replace(',', '.')) * 100);
   if (!str(req.body.name, 100) || isNaN(price) || price < 0) { flash(req, 'err', 'Neveljaven vnos.'); return res.redirect('/admin/paketi'); }
@@ -301,7 +302,7 @@ admin.post('/paketi/:id', wrap(async (req, res) => {
   await db.q('UPDATE products SET name=$1,price_cents=$2,features=$3,active=$4,featured=$5 WHERE id=$6', [str(req.body.name, 100), price, JSON.stringify(feats), !!req.body.active, !!req.body.featured, +req.params.id || 0]);
   flash(req, 'ok', 'Shranjeno.'); res.redirect('/admin/paketi');
 }));
-admin.get('/nacrti', wrap(async (req, res) => res.render('admin/plans', { title: 'Načrti', rows: (await db.q('SELECT p.id,p.title,p.type,p.approved,u.email FROM plans p JOIN users u ON u.id=p.user_id ORDER BY p.id DESC LIMIT 300')).rows })));
+admin.get('/nacrti', wrap(async (req, res) => res.render('admin_plans', { title: 'Načrti', rows: (await db.q('SELECT p.id,p.title,p.type,p.approved,u.email FROM plans p JOIN users u ON u.id=p.user_id ORDER BY p.id DESC LIMIT 300')).rows })));
 const planForm = wrap(async (req, res) => {
   const plan = req.params.id ? (await db.q('SELECT * FROM plans WHERE id=$1', [+req.params.id])).rows[0] : null;
   const uid = plan ? plan.user_id : +req.query.user || 0;
@@ -309,7 +310,7 @@ const planForm = wrap(async (req, res) => {
   const orders = uid ? (await db.q(`SELECT id,product_name FROM orders WHERE user_id=$1 AND status='paid' ORDER BY id DESC`, [uid])).rows : [];
   let shopping = '';
   if (plan) shopping = (await db.q('SELECT category,name FROM shopping_items WHERE plan_id=$1 ORDER BY id', [plan.id])).rows.map(r => `${r.category} | ${r.name}`).join('\n');
-  res.render('admin/plan_form', { title: plan ? 'Uredi načrt' : 'Nov načrt', plan, users, orders, uid, shopping });
+  res.render('admin_plan_form', { title: plan ? 'Uredi načrt' : 'Nov načrt', plan, users, orders, uid, shopping });
 });
 admin.get('/nacrti/nov', planForm); admin.get('/nacrti/:id', planForm);
 admin.post('/nacrti', wrap(async (req, res) => {
@@ -328,8 +329,8 @@ admin.post('/nacrti', wrap(async (req, res) => {
   flash(req, 'ok', 'Načrt shranjen' + (vals[6] ? ' in objavljen stranki.' : ' (osnutek – stranka ga ne vidi).')); res.redirect('/admin/nacrti');
 }));
 admin.post('/nacrti/:id/izbris', wrap(async (req, res) => { await db.q('DELETE FROM plans WHERE id=$1', [+req.params.id || 0]); res.redirect('/admin/nacrti'); }));
-admin.get('/povratne', wrap(async (req, res) => res.render('admin/feedback', { title: 'Povratne informacije', rows: (await db.q('SELECT f.*,u.name,u.email FROM feedback f JOIN users u ON u.id=f.user_id ORDER BY f.id DESC LIMIT 200')).rows })));
-admin.get('/sporocila', wrap(async (req, res) => res.render('admin/messages', { title: 'Sporočila', rows: (await db.q('SELECT * FROM contact_messages ORDER BY id DESC LIMIT 200')).rows })));
+admin.get('/povratne', wrap(async (req, res) => res.render('admin_feedback', { title: 'Povratne informacije', rows: (await db.q('SELECT f.*,u.name,u.email FROM feedback f JOIN users u ON u.id=f.user_id ORDER BY f.id DESC LIMIT 200')).rows })));
+admin.get('/sporocila', wrap(async (req, res) => res.render('admin_messages', { title: 'Sporočila', rows: (await db.q('SELECT * FROM contact_messages ORDER BY id DESC LIMIT 200')).rows })));
 app.use('/admin', admin);
 
 app.use((req, res) => res.status(404).render('error', { title: '404', msg: 'Stran ne obstaja.' }));

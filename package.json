@@ -4,8 +4,8 @@
   "private": true,
   "engines": { "node": ">=18" },
   "scripts": {
-    "start": "node src/migrate.js && node src/server.js",
-    "dev": "node src/migrate.js && node src/server.js",
+    "start": "node migrate.js && node server.js",
+    "dev": "node migrate.js && node server.js",
     "migrate": "node src/migrate.js"
   },
   "dependencies": {

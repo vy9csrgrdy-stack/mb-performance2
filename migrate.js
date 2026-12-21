@@ -11,7 +11,7 @@ const seed = [
   ['elite', 'bundle', 'ELITE', 3999, ['5 treningov na teden', '7-dnevni prehranski načrt', 'Nakupovalni seznam', 'Tedenski pregled napredka'], false],
 ];
 (async () => {
-  await db.q(fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8'));
+  await db.q(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
   let i = 0;
   for (const [code, cat, name, price, feats, feat] of seed) {
     await db.q(`INSERT INTO products(code,category,name,price_cents,features,featured,sort) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (code) DO NOTHING`,

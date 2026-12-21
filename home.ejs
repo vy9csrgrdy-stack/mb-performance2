@@ -1,4 +1,4 @@
-<%- include('partials/header') %>
+<%- include('header') %>
 <section class="hero"><div class="wrap">
   <p class="eyebrow">Osebno trenerstvo · Prehrana</p>
   <h1>MB <span>PERFORMANCE</span></h1>
@@ -21,7 +21,7 @@
     <div class="step"><b>3</b><p>Načrt prejmete glede na svoje cilje, izkušnje, urnik in prehranske preference.</p></div>
     <div class="step"><b>4</b><p>Vsak teden pošljete povratno informacijo, načrt pa se posodobi.</p></div>
   </div></div></section>
-<section class="sec" id="paketi"><div class="wrap"><h2>Paketi</h2><%- include('partials/cards', { products }) %></div></section>
+<section class="sec" id="paketi"><div class="wrap"><h2>Paketi</h2><%- include('cards', { products }) %></div></section>
 <section class="sec alt"><div class="wrap">
   <h2>Prednosti platforme</h2>
   <div class="grid g4">
@@ -47,4 +47,4 @@
 <section class="sec"><div class="wrap narrow ctr"><h2>Kontakt</h2>
   <p><a href="tel:<%= cfg.phone.replace(/\s/g,'') %>"><%= cfg.phone %></a> · <a href="mailto:<%= cfg.email %>"><%= cfg.email %></a></p>
   <a class="btn ghost" href="/kontakt">Pošljite sporočilo</a></div></section>
-<%- include('partials/footer') %>
+<%- include('footer') %>

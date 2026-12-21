@@ -1,4 +1,4 @@
-<%- include('partials/header') %><section class="sec"><div class="wrap narrow legal"><h1 class="h1"><%= title %></h1>
+<%- include('header') %><section class="sec"><div class="wrap narrow legal"><h1 class="h1"><%= title %></h1>
 <div class="flash err">OSNUTEK: besedilo pred objavo obvezno preglejte z odvetnikom/pravnim svetovalcem in dopolnite označene podatke.</div>
 <p>Upravljavec: <%= cfg.company.name %>, <%= cfg.company.address %>, <%= cfg.company.taxId %>. Kontakt: <%= cfg.email %>, <%= cfg.phone %>.</p>
 <% if (page === 'zasebnost') { %>
@@ -14,4 +14,4 @@
 <h3>Odgovornost</h3><p>Vadbo izvajate na lastno odgovornost. Ob zdravstvenih težavah se pred začetkom posvetujte z zdravnikom. [DOPOLNITE]</p>
 <% } else { %>
 <p>Stran uporablja samo nujne piškotke: piškotek seje za prijavo in zaščito pred zlorabo. Ti piškotki ne zahtevajo soglasja. Piškotkov za analitiko ali oglaševanje ne uporabljamo. Če jih dodate, je potreben ustrezen obrazec za soglasje.</p>
-<% } %></div></section><%- include('partials/footer') %>
+<% } %></div></section><%- include('footer') %>

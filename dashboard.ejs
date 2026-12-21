@@ -1,4 +1,4 @@
-<%- include('partials/header') %><section class="sec"><div class="wrap"><h1 class="h1">Pozdravljeni, <%= user.name %></h1>
+<%- include('header') %><section class="sec"><div class="wrap"><h1 class="h1">Pozdravljeni, <%= user.name %></h1>
 <% const labels = { pending: 'Čaka na plačilo', paid: 'Plačano', failed: 'Neuspešno', refunded: 'Vrnjeno' }; const paid = orders.some(o => o.status === 'paid'); %>
 <% if (!hasQ) { %><div class="flash err">Izpolnite <a href="/vprasalnik">vprašalnik</a>, da lahko pripravimo načrt.</div><% } %>
 <div class="grid g2">
@@ -17,4 +17,4 @@
 <% if (feedback.length) { %><div class="tw"><table><tr><th>Datum</th><th>Zahtevnost</th><th>Opravljeni treningi</th><th>Počutje</th></tr>
 <% feedback.forEach(f => { %><tr><td><%= f.created_at.toLocaleDateString('sl-SI') %></td><td><%= f.data.difficulty %>/5</td><td><%= f.data.completed %></td><td><%= f.data.feeling %></td></tr><% }) %></table></div>
 <% } else { %><p class="mut">Ni še povratnih informacij.</p><% } %></div>
-<p><a href="/vprasalnik">Uredi vprašalnik</a> · <a href="/profil">Moj profil</a></p></div></section><%- include('partials/footer') %>
+<p><a href="/vprasalnik">Uredi vprašalnik</a> · <a href="/profil">Moj profil</a></p></div></section><%- include('footer') %>
