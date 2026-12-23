@@ -59,6 +59,7 @@ app.post('/webhook/flik', express.raw({ type: '*/*' }), wrap(async (req, res) =>
 app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/style.css', (req, res) => res.sendFile(path.join(__dirname, 'style.css')));
 app.get('/app.js', (req, res) => res.sendFile(path.join(__dirname, 'app.js')));
+app.get('/trener.jpg', (req, res) => res.sendFile(path.join(__dirname, 'trener.jpg')));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(session({
   store: new PgStore({ pool: db.pool, createTableIfMissing: true }),
@@ -214,9 +215,10 @@ app.get('/naroci/:code', requireLogin, wrap(async (req, res) => {
 }));
 app.post('/naroci/:code', requireLogin, wrap(async (req, res) => {
   const p = await productByCode(req.params.code), method = req.body.method;
-  if (!p || !['card', 'flik'].includes(method) || !req.body.terms) { flash(req, 'err', 'Izberite način plačila in potrdite pogoje.'); return res.redirect('/naroci/' + req.params.code); }
+  if (!p || !['card', 'flik', 'flik_phone'].includes(method) || !req.body.terms) { flash(req, 'err', 'Izberite način plačila in potrdite pogoje.'); return res.redirect('/naroci/' + req.params.code); }
   if ((method === 'card' && !pay.cardEnabled()) || (method === 'flik' && !pay.flik.enabled())) { flash(req, 'err', 'Ta način plačila še ni na voljo.'); return res.redirect('/naroci/' + req.params.code); }
   const o = (await db.q('INSERT INTO orders(user_id,product_id,product_name,amount_cents,provider) VALUES($1,$2,$3,$4,$5) RETURNING *', [req.user.id, p.id, p.name, p.price_cents, method])).rows[0];
+  if (method === 'flik_phone') { await db.q('UPDATE orders SET provider_ref=$1 WHERE id=$2', ['MB-' + o.id, o.id]); return res.redirect(303, '/placilo/flik?order=' + o.id); }
   try {
     if (method === 'card') { const s = await pay.startCard(o, req.user); await db.q('UPDATE orders SET provider_ref=$1 WHERE id=$2', [s.id, o.id]); return res.redirect(303, s.url); }
     const f = await pay.flik.start(o, req.user); await db.q('UPDATE orders SET provider_ref=$1 WHERE id=$2', [f.providerRef, o.id]); return res.redirect(303, f.redirectUrl);
@@ -228,6 +230,11 @@ app.post('/naroci/:code', requireLogin, wrap(async (req, res) => {
 app.get('/placilo/uspeh', requireLogin, wrap(async (req, res) => {
   const o = (await db.q('SELECT id,status FROM orders WHERE id=$1 AND user_id=$2', [+req.query.order || 0, req.user.id])).rows[0];
   res.render('payment_result', { title: 'Plačilo', o, ok: true });
+}));
+app.get('/placilo/flik', requireLogin, wrap(async (req, res) => {
+  const o = (await db.q(`SELECT * FROM orders WHERE id=$1 AND user_id=$2 AND provider='flik_phone'`, [+req.query.order || 0, req.user.id])).rows[0];
+  if (!o) return res.redirect('/racun');
+  res.render('flik_phone', { title: 'Plačilo s Flikom', o });
 }));
 app.get('/placilo/preklic', requireLogin, (req, res) => res.render('payment_result', { title: 'Plačilo', o: null, ok: false }));
 
@@ -292,6 +299,11 @@ admin.post('/narocila/:id/vracilo', wrap(async (req, res) => {
   const o = (await db.q(`SELECT * FROM orders WHERE id=$1 AND status='paid'`, [+req.params.id || 0])).rows[0];
   if (!o || o.provider !== 'card' || !o.provider_payment_id || !pay.stripe) flash(req, 'err', 'Vračila za to naročilo ni mogoče izvesti tukaj.');
   else { try { await pay.stripe.refunds.create({ payment_intent: o.provider_payment_id }); await db.q(`UPDATE orders SET status='refunded' WHERE id=$1`, [o.id]); flash(req, 'ok', 'Vračilo izvedeno.'); } catch (e) { console.error(e); flash(req, 'err', 'Vračilo ni uspelo: ' + e.message); } }
+  res.redirect('/admin/narocila');
+}));
+admin.post('/narocila/:id/potrdi', wrap(async (req, res) => {
+  const r = await db.q(`UPDATE orders SET status='paid', paid_at=now() WHERE id=$1 AND provider='flik_phone' AND status='pending'`, [+req.params.id || 0]);
+  flash(req, r.rowCount ? 'ok' : 'err', r.rowCount ? 'Plačilo potrjeno. Stranka je obveščena v svojem računu.' : 'Naročila ni bilo mogoče potrditi.');
   res.redirect('/admin/narocila');
 }));
 admin.get('/paketi', wrap(async (req, res) => res.render('admin_products', { title: 'Paketi in cene', rows: (await db.q('SELECT * FROM products ORDER BY sort')).rows })));

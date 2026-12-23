@@ -10,6 +10,7 @@ module.exports = {
     { label: 'Miha Breznik', url: '' },
   ],
   // Preveriti pred objavo!
+  flikPhone: '040 577 400',
   qualifications: ['UEFA Fitness B', 'UEFA C', 'AFP Personal Trainer'],
   // Podatki upravljavca za pravne strani – DOPOLNITE
   company: { name: '[DOPOLNITE: polno ime podjetja / s.p.]', address: '[DOPOLNITE: naslov]', taxId: '[DOPOLNITE: davčna / matična številka]' },
